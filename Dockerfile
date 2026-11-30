@@ -1,3 +1,4 @@
-FROM python:3.12 slim
-
-
+FROM nginx:alpine
+WORKDIR /usr/share/nginx/html/
+COPY index.html .
+EXPOSE 80
