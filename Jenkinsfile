@@ -18,5 +18,11 @@ pipeline {
 				
 			}
 		}
+		stage ('Deploy') {
+			steps {
+				sh "docker rm -f snakegame-prod || true"
+				sh "docker run -d --name snakegame-prod --restart unless-stopped -p 8003:80 snakegame:${BUILD_NUMBER}"
+			}
+		}
 	}
 }
