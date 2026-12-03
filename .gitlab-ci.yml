@@ -1,1 +1,43 @@
+stages:
+  - build
+  - test
+  - deploy
 
+variables:
+  DOCKER_TLS_CERTDIR: "/certs"
+
+default:
+  image: docker:24.0.5
+
+build-app:
+  stage: build
+  services:
+    - docker:24.0.5-dind
+  script:
+    - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
+    - docker build -t $CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA .
+    - docker push $CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA
+
+test-app:
+  stage: test
+  image: python:3.11-slim
+  services:
+    - name: $CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA
+      alias: snakegame
+  variables:
+    TEST_URL: "http://snakegame:80"
+  script:
+    - pip install -q -r requirements.txt
+    - pytest test.py -v
+
+deploy-app:
+  stage: deploy
+  services:
+    - docker:24.0.5-dind
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main"
+  script:
+    - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
+    - docker pull $CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA
+    - docker tag $CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA $CI_REGISTRY_IMAGE:latest
+    - docker push $CI_REGISTRY_IMAGE:latest
